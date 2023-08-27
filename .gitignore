@@ -1,0 +1,21 @@
+.idea/
+*.iml
+target/
+
+.classpath
+.project
+bin/
+.settings/
+
+# Gradle
+.gradle
+/build/
+
+.mvn
+*.gradle
+gradle
+gradlew
+gradlew.bat
+mvnw
+mvnw.cmd
+
