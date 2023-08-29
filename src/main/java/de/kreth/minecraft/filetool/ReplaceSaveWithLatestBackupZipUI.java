@@ -1,20 +1,28 @@
 package de.kreth.minecraft.filetool;
 
+import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.util.Optional;
 import java.util.Timer;
 import java.util.TimerTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
+import javax.swing.AbstractAction;
+import javax.swing.Action;
+import javax.swing.ActionMap;
 import javax.swing.BoxLayout;
+import javax.swing.InputMap;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
+import javax.swing.KeyStroke;
 import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
 
@@ -30,10 +38,12 @@ public class ReplaceSaveWithLatestBackupZipUI {
     private final JProgressBar progress;
     private final AtomicReference<BackgroundUnzip> background = new AtomicReference<>();
     private final Timer timer = new Timer("NameUpdater");
+    private final AtomicInteger toUnzipGap = new AtomicInteger();
 
     public ReplaceSaveWithLatestBackupZipUI() {
 	this.dialog = new JFrame();
 	this.dialog.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+	this.dialog.setPreferredSize(new Dimension(500, 200));
 
 	this.nameUi = new JLabel();
 	this.progress = new JProgressBar();
@@ -43,6 +53,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 	this.unzipper = new ReplaceSaveWithLatestBackupZip();
 
 	initUi();
+	initKeyBinding();
 
 	startReplacement.addActionListener(this::doStartReplacement);
 	timer.schedule(new TimerTask() {
@@ -54,6 +65,42 @@ public class ReplaceSaveWithLatestBackupZipUI {
 		}
 	    }
 	}, 0, TimeUnit.MINUTES.toMillis(3));
+    }
+
+    private void initKeyBinding() {
+
+	InputMap inputMap = nameUi.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+	ActionMap actionMap = nameUi.getActionMap();
+
+	Action incrementGap = new AbstractAction("incrementGap") {
+
+	    private static final long serialVersionUID = 1L;
+
+	    @Override
+	    public void actionPerformed(ActionEvent e) {
+		if (toUnzipGap.get() > 0) {
+		    toUnzipGap.addAndGet(-1);
+		    new BackgroundRefreshName().execute();
+		}
+	    }
+	};
+
+	Action decrementGap = new AbstractAction("decrementGap") {
+
+	    private static final long serialVersionUID = 1L;
+
+	    @Override
+	    public void actionPerformed(ActionEvent e) {
+		toUnzipGap.addAndGet(1);
+		new BackgroundRefreshName().execute();
+	    }
+	};
+
+	inputMap.put(KeyStroke.getKeyStroke("UP"), incrementGap.getValue(Action.NAME));
+	actionMap.put(incrementGap.getValue(Action.NAME), incrementGap);
+
+	inputMap.put(KeyStroke.getKeyStroke("DOWN"), decrementGap.getValue(Action.NAME));
+	actionMap.put(decrementGap.getValue(Action.NAME), decrementGap);
     }
 
     private synchronized void doStartReplacement(ActionEvent ev) {
@@ -88,9 +135,13 @@ public class ReplaceSaveWithLatestBackupZipUI {
 	@Override
 	protected Void doInBackground() throws Exception {
 
-	    Optional<File> findLatestBackup = unzipper.findLatestBackup();
+	    Optional<File> findLatestBackup = unzipper.findLatestBackup(toUnzipGap.get());
 	    if (findLatestBackup.isPresent()) {
-		nameUi.setText(findLatestBackup.get().getName());
+		if (toUnzipGap.get() == 0) {
+		    nameUi.setText(findLatestBackup.get().getName());
+		} else {
+		    nameUi.setText(findLatestBackup.get().getName() + " (-" + toUnzipGap.get() + ")");
+		}
 	    }
 
 	    return null;
@@ -103,7 +154,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 	@Override
 	protected Void doInBackground() throws Exception {
 	    unzipper.addProgressListener(this);
-	    unzipper.doReplace();
+	    unzipper.doReplace(toUnzipGap.get());
 	    return null;
 	}
 
@@ -115,7 +166,11 @@ public class ReplaceSaveWithLatestBackupZipUI {
 
 	@Override
 	public void started(String name, int max) {
-	    nameUi.setText(name);
+	    if (toUnzipGap.get() == 0) {
+		nameUi.setText(name);
+	    } else {
+		nameUi.setText(name + " (-" + toUnzipGap.get() + ")");
+	    }
 	    ReplaceSaveWithLatestBackupZipUI.this.progress.setMinimum(0);
 	    ReplaceSaveWithLatestBackupZipUI.this.progress.setMaximum(max);
 	    ReplaceSaveWithLatestBackupZipUI.this.progress.setValue(0);

@@ -26,8 +26,8 @@ public class ReplaceSaveWithLatestBackupZip {
 	listener = Collections.synchronizedList(new ArrayList<>());
     }
 
-    public synchronized void doReplace() {
-	Optional<File> latestBackup = findLatestBackup();
+    public synchronized void doReplace(int index) {
+	Optional<File> latestBackup = findLatestBackup(index);
 	latestBackup.ifPresent(f -> {
 	    File targetDir = targetDir(f);
 
@@ -156,6 +156,19 @@ public class ReplaceSaveWithLatestBackupZip {
 		.max((f1, f2) -> Long.compare(f1.lastModified(), f2.lastModified()));
     }
 
+    public Optional<File> findLatestBackup(int i) {
+
+	File backupDir = new File(minecraftDir, "backups");
+	List<File> asList = Stream
+		.of(backupDir.listFiles(pathname -> pathname.isFile() && pathname.getName().endsWith(".zip")))
+		.sorted((f1, f2) -> Long.compare(f2.lastModified(), f1.lastModified()))
+		.toList();
+	if (asList.size() <= i) {
+	    return Optional.empty();
+	}
+	return Optional.of(asList.get(i));
+    }
+
     public void addProgressListener(ProgressListener listener) {
 	this.listener.add(listener);
     }
@@ -173,4 +186,5 @@ public class ReplaceSaveWithLatestBackupZip {
 
 	void finished(String name, Exception e);
     }
+
 }
