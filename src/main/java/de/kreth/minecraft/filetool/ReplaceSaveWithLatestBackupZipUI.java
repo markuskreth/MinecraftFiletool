@@ -96,11 +96,23 @@ public class ReplaceSaveWithLatestBackupZipUI {
 	    }
 	};
 
+	Action resetGap = new AbstractAction("resetGap") {
+
+	    private static final long serialVersionUID = 1L;
+
+	    @Override
+	    public void actionPerformed(ActionEvent e) {
+		toUnzipGap.set(0);
+	    }
+	};
 	inputMap.put(KeyStroke.getKeyStroke("UP"), incrementGap.getValue(Action.NAME));
 	actionMap.put(incrementGap.getValue(Action.NAME), incrementGap);
 
 	inputMap.put(KeyStroke.getKeyStroke("DOWN"), decrementGap.getValue(Action.NAME));
 	actionMap.put(decrementGap.getValue(Action.NAME), decrementGap);
+
+	inputMap.put(KeyStroke.getKeyStroke("ESCAPE"), resetGap.getValue(Action.NAME));
+	actionMap.put(resetGap.getValue(Action.NAME), resetGap);
     }
 
     private synchronized void doStartReplacement(ActionEvent ev) {
