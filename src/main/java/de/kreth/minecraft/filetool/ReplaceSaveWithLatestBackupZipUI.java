@@ -3,6 +3,8 @@ package de.kreth.minecraft.filetool;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Optional;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -19,6 +21,7 @@ import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
@@ -69,11 +72,17 @@ public class ReplaceSaveWithLatestBackupZipUI {
 
     private void initKeyBinding() {
 
-	InputMap inputMap = nameUi.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
-	ActionMap actionMap = nameUi.getActionMap();
+	addShortcut(new AbstractAction("decrementGap") {
+	    private static final long serialVersionUID = 1L;
 
-	Action incrementGap = new AbstractAction("incrementGap") {
+	    @Override
+	    public void actionPerformed(ActionEvent e) {
+		toUnzipGap.addAndGet(1);
+		new BackgroundRefreshName().execute();
+	    }
+	}, "DOWN");
 
+	addShortcut(new AbstractAction("incrementGap") {
 	    private static final long serialVersionUID = 1L;
 
 	    @Override
@@ -83,36 +92,46 @@ public class ReplaceSaveWithLatestBackupZipUI {
 		    new BackgroundRefreshName().execute();
 		}
 	    }
-	};
+	}, "UP");
 
-	Action decrementGap = new AbstractAction("decrementGap") {
-
-	    private static final long serialVersionUID = 1L;
-
-	    @Override
-	    public void actionPerformed(ActionEvent e) {
-		toUnzipGap.addAndGet(1);
-		new BackgroundRefreshName().execute();
-	    }
-	};
-
-	Action resetGap = new AbstractAction("resetGap") {
-
+	addShortcut(new AbstractAction("resetGap") {
 	    private static final long serialVersionUID = 1L;
 
 	    @Override
 	    public void actionPerformed(ActionEvent e) {
 		toUnzipGap.set(0);
+		new BackgroundRefreshName().execute();
 	    }
-	};
-	inputMap.put(KeyStroke.getKeyStroke("UP"), incrementGap.getValue(Action.NAME));
+	}, "ESCAPE");
+
+	addShortcut(new AbstractAction("deleteFile") {
+	    private static final long serialVersionUID = 1L;
+
+	    @Override
+	    public void actionPerformed(ActionEvent e) {
+		Optional<File> toDelete = unzipper.findLatestBackup(toUnzipGap.get());
+		toDelete.ifPresent(f -> {
+		    int answer = JOptionPane.showConfirmDialog(dialog,
+			    "Soll dieses Backup wirklich gelöscht werden:\n" + f.getAbsolutePath(),
+			    "Löschen bestätigen", JOptionPane.YES_NO_OPTION);
+		    if (JOptionPane.YES_OPTION == answer) {
+			try {
+			    Files.delete(f.toPath());
+			} catch (IOException e1) {
+			}
+			new BackgroundRefreshName().execute();
+		    }
+		});
+	    }
+	}, "DELETE");
+    }
+
+    private void addShortcut(Action incrementGap, String key) {
+	InputMap inputMap = nameUi.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW);
+	ActionMap actionMap = nameUi.getActionMap();
+
+	inputMap.put(KeyStroke.getKeyStroke(key), incrementGap.getValue(Action.NAME));
 	actionMap.put(incrementGap.getValue(Action.NAME), incrementGap);
-
-	inputMap.put(KeyStroke.getKeyStroke("DOWN"), decrementGap.getValue(Action.NAME));
-	actionMap.put(decrementGap.getValue(Action.NAME), decrementGap);
-
-	inputMap.put(KeyStroke.getKeyStroke("ESCAPE"), resetGap.getValue(Action.NAME));
-	actionMap.put(resetGap.getValue(Action.NAME), resetGap);
     }
 
     private synchronized void doStartReplacement(ActionEvent ev) {
