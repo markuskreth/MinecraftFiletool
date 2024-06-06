@@ -1,10 +1,13 @@
 package de.kreth.minecraft.filetool;
 
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -15,49 +18,56 @@ import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.AbstractAction;
 import javax.swing.Action;
 import javax.swing.ActionMap;
+import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.InputMap;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
+import javax.swing.JSeparator;
 import javax.swing.KeyStroke;
+import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
-
-import de.kreth.minecraft.filetool.ReplaceSaveWithLatestBackupZip.ProgressListener;
 
 public class ReplaceSaveWithLatestBackupZipUI {
 
 	private final JFrame dialog;
-	private final ReplaceSaveWithLatestBackupZip unzipper;
-	private final JLabel nameUi;
-	private final JLabel progressText;
-	private final JButton startReplacement;
-	private final JProgressBar progress;
-	private final AtomicReference<BackgroundUnzip> background = new AtomicReference<>();
+	final ReplaceSaveWithLatestBackupZip unzipper;
+	final JLabel nameUi;
+	final JLabel progressText;
+	final JButton startReplacement;
+	final JProgressBar progress;
+	private final JMenuBar menuBar;
+	final AtomicReference<BackgroundUnzip> background = new AtomicReference<>();
 	private final Timer timer = new Timer("NameUpdater");
-	private final AtomicInteger toUnzipGap = new AtomicInteger();
+	final AtomicInteger toUnzipGap = new AtomicInteger();
 
-	public ReplaceSaveWithLatestBackupZipUI() {
+	public ReplaceSaveWithLatestBackupZipUI(ReplaceSaveWithLatestBackupZip unzipper) {
 		this.dialog = new JFrame();
 		this.dialog.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 		this.dialog.setPreferredSize(new Dimension(500, 200));
 
+		this.menuBar = new JMenuBar();
 		this.nameUi = new JLabel();
 		this.progress = new JProgressBar();
 		this.progressText = new JLabel();
 		this.startReplacement = new JButton("Start");
 
-		this.unzipper = new ReplaceSaveWithLatestBackupZip();
+		this.unzipper = unzipper;
 
 		initUi();
 		initKeyBinding();
-
+		updateProfileMenu();
 		startReplacement.addActionListener(this::doStartReplacement);
 		timer.schedule(new TimerTask() {
 
@@ -70,6 +80,72 @@ public class ReplaceSaveWithLatestBackupZipUI {
 		}, 0, TimeUnit.MINUTES.toMillis(3));
 	}
 
+	private void updateProfileMenu() {
+		List<MinecraftDataProfile> profiles = unzipper.getProfiles();
+		menuBar.removeAll();
+		if (profiles.size()<5) {
+			for (MinecraftDataProfile p : profiles) {
+				JButton profileButton = new JButton(p.name());
+				profileButton.addActionListener(e -> changeProfile(p));
+				menuBar.add(profileButton);
+				if (p.equals(unzipper.getCurrentProfile())) {
+					profileButton.setBackground(new Color(51, 204, 255));
+				}
+			}
+			menuBar.add(new JSeparator(SwingConstants.VERTICAL));
+			JButton addButton = new JButton("Neues Profil");
+			addButton.addActionListener(e -> createProfile());
+			menuBar.add(addButton);
+		} else {
+			JMenu menu = new JMenu("File");
+			menuBar.add(menu);
+			for (MinecraftDataProfile profile : profiles) {
+				JMenuItem item = new JMenuItem(profile.name());
+				item.addActionListener(e -> changeProfile(profile));
+				if (profile.equals(unzipper.getCurrentProfile())) {
+					item.setBorder(BorderFactory.createLineBorder(Color.BLACK, 3));
+				}
+				menu.add(item);
+			}
+			menu.addSeparator();
+
+			JMenuItem addButton = new JMenuItem("Neues Profil");
+			addButton.addActionListener(e -> createProfile());
+			menu.add(addButton);
+		}
+		menuBar.validate();
+		menuBar.repaint();
+		
+	}
+
+	private void changeProfile(MinecraftDataProfile profile) {
+		unzipper.setSelectedProfile(profile);
+		if (background.get() == null) {
+			new BackgroundRefreshName().execute();
+		}
+		updateProfileMenu();
+	}
+	
+	private void createProfile() {
+		JFileChooser directoryChooser = new JFileChooser(Path.of(System.getProperty("user.home"), "AppData", "Roaming").toFile());
+		
+		directoryChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
+		directoryChooser.setMultiSelectionEnabled(false);
+		int result = directoryChooser.showOpenDialog(dialog);
+		if (JFileChooser.APPROVE_OPTION == result) {
+			File selectedFile = directoryChooser.getSelectedFile();
+			
+			String name = JOptionPane.showInputDialog(dialog, "Geben Sie einen Namen für das profil ein:", "ProfilName", JOptionPane.QUESTION_MESSAGE, null, null, selectedFile.getName()).toString();
+			MinecraftDataProfile profile = MinecraftDataProfile.builder()
+					.name(name)
+					.path(selectedFile.toPath())
+					.build();
+			unzipper.addProfile(profile);
+			updateProfileMenu();
+		}
+		
+	}
+	
 	private void initKeyBinding() {
 
 		addShortcut(new AbstractAction("decrementGap") {
@@ -138,7 +214,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 
 		startReplacement.setEnabled(false);
 		if (background.get() == null) {
-			background.set(new BackgroundUnzip());
+			background.set(new BackgroundUnzip(this));
 			background.get().execute();
 		}
 	}
@@ -156,6 +232,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 
 		contentPane.add(startReplacement);
 
+		dialog.setJMenuBar(menuBar);
 		dialog.setContentPane(contentPane);
 		dialog.getRootPane().setDefaultButton(startReplacement);
 		dialog.pack();
@@ -176,58 +253,6 @@ public class ReplaceSaveWithLatestBackupZipUI {
 			}
 
 			return null;
-		}
-
-	}
-
-	class BackgroundUnzip extends SwingWorker<Void, String> implements ProgressListener {
-
-		@Override
-		protected Void doInBackground() throws Exception {
-			unzipper.addProgressListener(this);
-			unzipper.doReplace(toUnzipGap.get());
-			return null;
-		}
-
-		@Override
-		protected void done() {
-			super.done();
-			background.set(null);
-		}
-
-		@Override
-		public void started(String name, int max) {
-			if (toUnzipGap.get() == 0) {
-				nameUi.setText(name);
-			} else {
-				nameUi.setText(name + " (-" + toUnzipGap.get() + ")");
-			}
-			ReplaceSaveWithLatestBackupZipUI.this.progress.setMinimum(0);
-			ReplaceSaveWithLatestBackupZipUI.this.progress.setMaximum(max);
-			ReplaceSaveWithLatestBackupZipUI.this.progress.setValue(0);
-		}
-
-		@Override
-		public void progressFor(String name, int progress) {
-			ReplaceSaveWithLatestBackupZipUI.this.progress.setValue(progress);
-			int maximum = ReplaceSaveWithLatestBackupZipUI.this.progress.getMaximum();
-			progressText.setText(progress + "/" + maximum + ": " + name);
-		}
-
-		@Override
-		public void finished(String name) {
-			ReplaceSaveWithLatestBackupZipUI.this.progress
-					.setValue(ReplaceSaveWithLatestBackupZipUI.this.progress.getMaximum());
-			startReplacement.setEnabled(true);
-			progressText.setText("Abgeschlossen.");
-		}
-
-		@Override
-		public void finished(String name, Exception e) {
-			ReplaceSaveWithLatestBackupZipUI.this.progress.setValue(0);
-
-			nameUi.setText("Fehler bei " + name + ": " + e.toString());
-			startReplacement.setEnabled(true);
 		}
 
 	}

@@ -1,9 +1,12 @@
 package de.kreth.minecraft.filetool;
 
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
@@ -17,13 +20,17 @@ import java.util.zip.ZipInputStream;
 import org.apache.commons.io.FileUtils;
 
 public class ReplaceSaveWithLatestBackupZip {
-
-	private final File minecraftDir;
+	
+	private static final Path SETTINGS_PATH = Path.of(System.getProperty("user.home"), "minecraft.filetool.settings.txt").toAbsolutePath();
+	
+	private final List<MinecraftDataProfile> profiles;
 	private final List<ProgressListener> listener;
+	private MinecraftDataProfile minecraftProfile;
 
 	public ReplaceSaveWithLatestBackupZip() {
-		minecraftDir = new File(System.getProperty("user.home"), "AppData/Roaming/.minecraft/");
-		listener = Collections.synchronizedList(new ArrayList<>());
+		this.profiles = new ArrayList<>();
+		fillProfiles();
+		this.listener = Collections.synchronizedList(new ArrayList<>());
 	}
 
 	public synchronized void doReplace(int index) {
@@ -37,8 +44,9 @@ public class ReplaceSaveWithLatestBackupZip {
 	}
 
 	private File targetDir(File f) {
+		
 		String dirName = f.getName().substring(20, f.getName().length() - 4);
-		return new File(new File(minecraftDir, "saves"), dirName);
+		return new File(new File(minecraftProfile.path().toFile(), "saves"), dirName);
 	}
 
 	int max = 0;
@@ -150,14 +158,14 @@ public class ReplaceSaveWithLatestBackupZip {
 	}
 
 	public Optional<File> findLatestBackup() {
-		File backupDir = new File(minecraftDir, "backups");
+		File backupDir = new File(minecraftProfile.path().toFile(), "backups");
 		return Stream.of(backupDir.listFiles(pathname -> pathname.isFile() && pathname.getName().endsWith(".zip")))
 				.max((f1, f2) -> Long.compare(f1.lastModified(), f2.lastModified()));
 	}
 
 	public Optional<File> findLatestBackup(int i) {
 
-		File backupDir = new File(minecraftDir, "backups");
+		File backupDir = new File(minecraftProfile.path().toFile(), "backups");
 		List<File> asList = Stream
 				.of(backupDir.listFiles(pathname -> pathname.isFile() && pathname.getName().endsWith(".zip")))
 				.sorted((f1, f2) -> Long.compare(f2.lastModified(), f1.lastModified())).toList();
@@ -175,6 +183,68 @@ public class ReplaceSaveWithLatestBackupZip {
 		this.listener.remove(listener);
 	}
 
+	public List<MinecraftDataProfile> getProfiles() {
+		return profiles;
+	}
+	
+	public MinecraftDataProfile getCurrentProfile() {
+		return minecraftProfile;
+	}
+	
+	public void addProfile(MinecraftDataProfile profile) {
+		profiles.add(profile);
+		store();
+	}
+	
+	private void store() {
+		try (BufferedWriter writer = Files.newBufferedWriter(SETTINGS_PATH)) {
+			for (MinecraftDataProfile profile : profiles) {
+				writer.append(profile.serialize()).append(System.lineSeparator());
+			}
+			writer.append(minecraftProfile.name()).append(System.lineSeparator());
+		} catch (IOException e) {
+			throw new IllegalStateException("Unable to store Settings", e);
+		}
+	}
+
+	private void fillProfiles() {
+		
+		if (Files.exists(SETTINGS_PATH)) {
+			try {
+				List<String> lines = Files.lines(SETTINGS_PATH).toList();
+				lines.stream().limit(lines.size() - 1)
+						.map(MinecraftDataProfile::deserialize)
+						.forEach(profiles::add);
+				String selectedName = lines.get(lines.size() - 1).trim();
+
+				this.minecraftProfile = profiles.stream()
+						.filter(p -> selectedName.equals(p.name()))
+						.findFirst()
+						.orElse(profiles.get(0));
+			} catch (Exception e) {
+				// Damit eine existierende Datei nicht durch das Programm überschrieben wird, wird einfach abgebrochen.
+				throw new IllegalStateException("Unable to load settings file: " + SETTINGS_PATH, e);
+			}
+		}
+		
+		if (profiles.isEmpty()) {
+			profiles.add(MinecraftDataProfile.builder()
+								.name("Standard")
+								.path(Path.of(System.getProperty("user.home"), "AppData", "Roaming", ".minecraft"))
+								.build());
+			this.minecraftProfile = profiles.get(0);
+		}
+		
+	}
+
+	public void setSelectedProfile(MinecraftDataProfile profile) {
+		this.minecraftProfile = profile;
+		if (!profiles.contains(profile)) {
+			profiles.add(profile);
+		}
+		store();
+	}
+	
 	public static interface ProgressListener {
 		void started(String name, int max);
 
