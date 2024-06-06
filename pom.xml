@@ -124,13 +124,13 @@
 				<version>3.8.0</version>
 				<configuration>
 					<release>${java.version}</release>
-					<compilerArgs>-proc:none</compilerArgs>
-					<excludes>
-						<exclude>
+					<annotationProcessorPaths>
+						<path>
 							<groupId>org.projectlombok</groupId>
 							<artifactId>lombok</artifactId>
-						</exclude>
-					</excludes>
+							<version>1.16.12</version>
+						</path>
+					</annotationProcessorPaths>
 				</configuration>
 			</plugin>
 			<plugin>
