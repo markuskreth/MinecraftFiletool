@@ -34,6 +34,7 @@
 
 		</dependencies>
 	</dependencyManagement>
+
 	<dependencies>
 		<dependency>
 			<groupId>org.apache.commons</groupId>
@@ -164,4 +165,7 @@
 		</plugins>
 	</build>
 
+	<scm>
+		<developerConnection>scm:git:https://gitea.markuskreth.de/markus/MinecraftFiletool.git</developerConnection>
+	</scm>
 </project>
