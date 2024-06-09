@@ -49,7 +49,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 	final JProgressBar progress;
 	private final JMenuBar menuBar;
 	final AtomicReference<BackgroundUnzip> background = new AtomicReference<>();
-	private final Timer timer = new Timer("NameUpdater");
+	private final Timer timer = new Timer("NameUpdater"); //$NON-NLS-1$
 	final AtomicInteger toUnzipGap = new AtomicInteger();
 
 	public ReplaceSaveWithLatestBackupZipUI(ReplaceSaveWithLatestBackupZip unzipper) {
@@ -61,7 +61,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 		this.nameUi = new JLabel();
 		this.progress = new JProgressBar();
 		this.progressText = new JLabel();
-		this.startReplacement = new JButton("Restore Backup");
+		this.startReplacement = new JButton(Messages.getString("ReplaceSaveWithLatestBackupZipUI.cmd.execute.restore.backup")); //$NON-NLS-1$
 
 		this.unzipper = unzipper;
 
@@ -93,11 +93,11 @@ public class ReplaceSaveWithLatestBackupZipUI {
 				}
 			}
 			menuBar.add(new JSeparator(SwingConstants.VERTICAL));
-			JButton addButton = new JButton("Neues Profil");
+			JButton addButton = new JButton(Messages.getString("ReplaceSaveWithLatestBackupZipUI.cmd.create.profile.title")); //$NON-NLS-1$
 			addButton.addActionListener(e -> createProfile());
 			menuBar.add(addButton);
 		} else {
-			JMenu menu = new JMenu("File");
+			JMenu menu = new JMenu(Messages.getString("ReplaceSaveWithLatestBackupZipUI.menu.file.title")); //$NON-NLS-1$
 			menuBar.add(menu);
 			for (MinecraftDataProfile profile : profiles) {
 				JMenuItem item = new JMenuItem(profile.name());
@@ -109,7 +109,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 			}
 			menu.addSeparator();
 
-			JMenuItem addButton = new JMenuItem("Neues Profil");
+			JMenuItem addButton = new JMenuItem(Messages.getString("ReplaceSaveWithLatestBackupZipUI.cmd.create.profile.title")); //$NON-NLS-1$
 			addButton.addActionListener(e -> createProfile());
 			menu.add(addButton);
 		}
@@ -127,7 +127,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 	}
 	
 	private void createProfile() {
-		JFileChooser directoryChooser = new JFileChooser(Path.of(System.getProperty("user.home"), "AppData", "Roaming").toFile());
+		JFileChooser directoryChooser = new JFileChooser(Path.of(System.getProperty("user.home"), "AppData", "Roaming").toFile()); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
 		
 		directoryChooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
 		directoryChooser.setMultiSelectionEnabled(false);
@@ -135,7 +135,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 		if (JFileChooser.APPROVE_OPTION == result) {
 			File selectedFile = directoryChooser.getSelectedFile();
 			
-			String name = JOptionPane.showInputDialog(dialog, "Geben Sie einen Namen für das profil ein:", "ProfilName", JOptionPane.QUESTION_MESSAGE, null, null, selectedFile.getName()).toString();
+			String name = JOptionPane.showInputDialog(dialog, Messages.getString("ReplaceSaveWithLatestBackupZipUI.dialog.profile.name.message.txt"), Messages.getString("ReplaceSaveWithLatestBackupZipUI.dialog.profile.name.title.txt"), JOptionPane.QUESTION_MESSAGE, null, null, selectedFile.getName()).toString(); //$NON-NLS-1$ //$NON-NLS-2$
 			MinecraftDataProfile profile = MinecraftDataProfile.builder()
 					.name(name)
 					.path(selectedFile.toPath())
@@ -148,7 +148,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 	
 	private void initKeyBinding() {
 
-		addShortcut(new AbstractAction("decrementGap") {
+		addShortcut(new AbstractAction(Messages.getString("ReplaceSaveWithLatestBackupZipUI.shortcut.name.decrementGap")) { //$NON-NLS-1$
 			private static final long serialVersionUID = 1L;
 
 			@Override
@@ -156,9 +156,9 @@ public class ReplaceSaveWithLatestBackupZipUI {
 				toUnzipGap.addAndGet(1);
 				new BackgroundRefreshName().execute();
 			}
-		}, "DOWN");
+		}, "DOWN"); //$NON-NLS-1$
 
-		addShortcut(new AbstractAction("incrementGap") {
+		addShortcut(new AbstractAction(Messages.getString("ReplaceSaveWithLatestBackupZipUI.shortcut.name.incrementGap")) { //$NON-NLS-1$
 			private static final long serialVersionUID = 1L;
 
 			@Override
@@ -168,9 +168,9 @@ public class ReplaceSaveWithLatestBackupZipUI {
 					new BackgroundRefreshName().execute();
 				}
 			}
-		}, "UP");
+		}, "UP"); //$NON-NLS-1$
 
-		addShortcut(new AbstractAction("resetGap") {
+		addShortcut(new AbstractAction(Messages.getString("ReplaceSaveWithLatestBackupZipUI.14")) { //$NON-NLS-1$
 			private static final long serialVersionUID = 1L;
 
 			@Override
@@ -178,9 +178,9 @@ public class ReplaceSaveWithLatestBackupZipUI {
 				toUnzipGap.set(0);
 				new BackgroundRefreshName().execute();
 			}
-		}, "ESCAPE");
+		}, "ESCAPE"); //$NON-NLS-1$
 
-		addShortcut(new AbstractAction("deleteFile") {
+		addShortcut(new AbstractAction(Messages.getString("ReplaceSaveWithLatestBackupZipUI.shortcut.name.deleteFile")) { //$NON-NLS-1$
 			private static final long serialVersionUID = 1L;
 
 			@Override
@@ -188,8 +188,8 @@ public class ReplaceSaveWithLatestBackupZipUI {
 				Optional<File> toDelete = unzipper.findLatestBackup(toUnzipGap.get());
 				toDelete.ifPresent(f -> {
 					int answer = JOptionPane.showConfirmDialog(dialog,
-							"Soll dieses Backup wirklich gelöscht werden:\n" + f.getAbsolutePath(),
-							"Löschen bestätigen", JOptionPane.YES_NO_OPTION);
+							Messages.getString("ReplaceSaveWithLatestBackupZipUI.dialog.delete.backup.message.txt") + f.getAbsolutePath(), //$NON-NLS-1$
+							Messages.getString("ReplaceSaveWithLatestBackupZipUI.dialog.delete.backup.title.txt"), JOptionPane.YES_NO_OPTION); //$NON-NLS-1$
 					if (JOptionPane.YES_OPTION == answer) {
 						try {
 							Files.delete(f.toPath());
@@ -199,7 +199,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 					}
 				});
 			}
-		}, "DELETE");
+		}, "DELETE"); //$NON-NLS-1$
 	}
 
 	private void addShortcut(Action incrementGap, String key) {
@@ -223,7 +223,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 		JPanel contentPane = new JPanel();
 		contentPane.setLayout(new BoxLayout(contentPane, BoxLayout.PAGE_AXIS));
 		JPanel line = new JPanel();
-		line.add(new JLabel("Ersetze: "));
+		line.add(new JLabel("Ersetze: ")); //$NON-NLS-1$
 		line.add(nameUi);
 		contentPane.add(line);
 		contentPane.add(progressText);
@@ -248,7 +248,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 				if (toUnzipGap.get() == 0) {
 					nameUi.setText(findLatestBackup.get().getName());
 				} else {
-					nameUi.setText(findLatestBackup.get().getName() + " (-" + toUnzipGap.get() + ")");
+					nameUi.setText(findLatestBackup.get().getName() + " (-" + toUnzipGap.get() + ")"); //$NON-NLS-1$ //$NON-NLS-2$
 				}
 			}
 
