@@ -61,7 +61,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 		this.nameUi = new JLabel();
 		this.progress = new JProgressBar();
 		this.progressText = new JLabel();
-		this.startReplacement = new JButton("Start");
+		this.startReplacement = new JButton("Restore Backup");
 
 		this.unzipper = unzipper;
 
