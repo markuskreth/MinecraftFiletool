@@ -3,8 +3,9 @@ package de.kreth.minecraft.filetool;
 import javax.swing.SwingWorker;
 
 import de.kreth.minecraft.filetool.ReplaceSaveWithLatestBackupZip.ProgressListener;
+import de.kreth.minecraft.filetool.ui.ReplaceSaveWithLatestBackupZipUI;
 
-class BackgroundUnzip extends SwingWorker<Void, String> implements ProgressListener {
+public class BackgroundUnzip extends SwingWorker<Void, String> implements ProgressListener {
 
 	/**
 	 * 
@@ -14,7 +15,7 @@ class BackgroundUnzip extends SwingWorker<Void, String> implements ProgressListe
 	/**
 	 * @param replaceSaveWithLatestBackupZipUI
 	 */
-	BackgroundUnzip(ReplaceSaveWithLatestBackupZipUI replaceSaveWithLatestBackupZipUI) {
+	public BackgroundUnzip(ReplaceSaveWithLatestBackupZipUI replaceSaveWithLatestBackupZipUI) {
 		this.replaceSaveWithLatestBackupZipUI = replaceSaveWithLatestBackupZipUI;
 	}
 

@@ -1,4 +1,4 @@
-package de.kreth.minecraft.filetool;
+package de.kreth.minecraft.filetool.ui;
 
 import java.awt.Color;
 import java.awt.Dimension;
@@ -39,21 +39,27 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
 
+import de.kreth.minecraft.filetool.BackgroundUnzip;
+import de.kreth.minecraft.filetool.Messages;
+import de.kreth.minecraft.filetool.MinecraftDataProfile;
+import de.kreth.minecraft.filetool.ReplaceSaveWithLatestBackupZip;
+
 public class ReplaceSaveWithLatestBackupZipUI {
 
 	private final JFrame dialog;
-	final ReplaceSaveWithLatestBackupZip unzipper;
-	final JLabel nameUi;
-	final JLabel progressText;
-	final JButton startReplacement;
-	final JProgressBar progress;
+	public final ReplaceSaveWithLatestBackupZip unzipper;
+	public final JLabel nameUi;
+	public final JLabel progressText;
+	public final JButton startReplacement;
+	public final JProgressBar progress;
 	private final JMenuBar menuBar;
-	final AtomicReference<BackgroundUnzip> background = new AtomicReference<>();
+	public final AtomicReference<BackgroundUnzip> background = new AtomicReference<>();
 	private final Timer timer = new Timer("NameUpdater"); //$NON-NLS-1$
-	final AtomicInteger toUnzipGap = new AtomicInteger();
+	public final AtomicInteger toUnzipGap = new AtomicInteger();
 
 	public ReplaceSaveWithLatestBackupZipUI(ReplaceSaveWithLatestBackupZip unzipper) {
 		this.dialog = new JFrame();
+		
 		this.dialog.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
 		this.dialog.setPreferredSize(new Dimension(500, 200));
 
