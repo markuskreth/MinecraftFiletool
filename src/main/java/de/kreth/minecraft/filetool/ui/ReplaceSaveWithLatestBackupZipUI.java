@@ -47,12 +47,16 @@ import de.kreth.minecraft.filetool.ReplaceSaveWithLatestBackupZip;
 public class ReplaceSaveWithLatestBackupZipUI {
 
 	private final JFrame dialog;
-	public final ReplaceSaveWithLatestBackupZip unzipper;
+	private final ReplaceSaveWithLatestBackupZip unzipper;
+	
 	public final JLabel nameUi;
 	public final JLabel progressText;
+	
 	public final JButton startReplacement;
 	public final JProgressBar progress;
+	
 	private final JMenuBar menuBar;
+	
 	public final AtomicReference<BackgroundUnzip> background = new AtomicReference<>();
 	private final Timer timer = new Timer("NameUpdater"); //$NON-NLS-1$
 	public final AtomicInteger toUnzipGap = new AtomicInteger();
@@ -221,7 +225,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 
 		startReplacement.setEnabled(false);
 		if (background.get() == null) {
-			background.set(new BackgroundUnzip(this));
+			background.set(new BackgroundUnzip(this, unzipper));
 			background.get().execute();
 		}
 	}

@@ -7,22 +7,21 @@ import de.kreth.minecraft.filetool.ui.ReplaceSaveWithLatestBackupZipUI;
 
 public class BackgroundUnzip extends SwingWorker<Void, String> implements ProgressListener {
 
-	/**
-	 * 
-	 */
 	private final ReplaceSaveWithLatestBackupZipUI replaceSaveWithLatestBackupZipUI;
+	private final ReplaceSaveWithLatestBackupZip unzipper;
 
 	/**
 	 * @param replaceSaveWithLatestBackupZipUI
 	 */
-	public BackgroundUnzip(ReplaceSaveWithLatestBackupZipUI replaceSaveWithLatestBackupZipUI) {
+	public BackgroundUnzip(ReplaceSaveWithLatestBackupZipUI replaceSaveWithLatestBackupZipUI, ReplaceSaveWithLatestBackupZip unzipper) {
 		this.replaceSaveWithLatestBackupZipUI = replaceSaveWithLatestBackupZipUI;
+		this.unzipper = unzipper;
 	}
 
 	@Override
 	protected Void doInBackground() throws Exception {
-		this.replaceSaveWithLatestBackupZipUI.unzipper.addProgressListener(this);
-		this.replaceSaveWithLatestBackupZipUI.unzipper.doReplace(this.replaceSaveWithLatestBackupZipUI.toUnzipGap.get());
+		this.unzipper.addProgressListener(this);
+		this.unzipper.doReplace(this.replaceSaveWithLatestBackupZipUI.toUnzipGap.get());
 		return null;
 	}
 
