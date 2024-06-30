@@ -50,17 +50,17 @@ public class ReplaceSaveWithLatestBackupZipUI {
 	private final JFrame dialog;
 	private final ReplaceSaveWithLatestBackupZip unzipper;
 	
-	public final JLabel nameUi;
-	public final JLabel progressText;
+	private final JLabel nameUi;
+	private final JLabel progressText;
 	
-	public final JButton startReplacement;
-	public final JProgressBar progress;
+	private final JButton startReplacement;
+	private final JProgressBar progress;
 	
 	private final JMenuBar menuBar;
 	
-	public final AtomicReference<BackgroundUnzip> background = new AtomicReference<>();
+	private final AtomicReference<BackgroundUnzip> background = new AtomicReference<>();
 	private final Timer timer = new Timer("NameUpdater"); //$NON-NLS-1$
-	public final AtomicInteger toUnzipGap = new AtomicInteger();
+	private final AtomicInteger toUnzipGap = new AtomicInteger();
 
 	public ReplaceSaveWithLatestBackupZipUI(ReplaceSaveWithLatestBackupZip unzipper) {
 		this.dialog = new JFrame();
@@ -227,7 +227,8 @@ public class ReplaceSaveWithLatestBackupZipUI {
 
 		startReplacement.setEnabled(false);
 		if (background.get() == null) {
-			background.set(new BackgroundUnzip(this, unzipper));
+			int index = this.toUnzipGap.get();
+			background.set(new BackgroundUnzip(index, unzipper));
 			background.get().execute();
 		}
 	}
@@ -298,6 +299,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 		@Override
 		public void finished(String name) {
 			progress.setValue(progress.getMaximum());
+			background.set(null);
 			startReplacement.setEnabled(true);
 			progressText.setText("Abgeschlossen.");
 		}
@@ -305,7 +307,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 		@Override
 		public void finished(String name, Exception e) {
 			progress.setValue(0);
-
+			background.set(null);
 			nameUi.setText("Fehler bei " + name + ": " + e.toString());
 			startReplacement.setEnabled(true);
 		}

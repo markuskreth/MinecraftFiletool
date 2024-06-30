@@ -2,31 +2,23 @@ package de.kreth.minecraft.filetool;
 
 import javax.swing.SwingWorker;
 
-import de.kreth.minecraft.filetool.ui.ReplaceSaveWithLatestBackupZipUI;
-
 public class BackgroundUnzip extends SwingWorker<Void, String> {
 
-	private final ReplaceSaveWithLatestBackupZipUI replaceSaveWithLatestBackupZipUI;
+	private final int index;
 	private final ReplaceSaveWithLatestBackupZip unzipper;
 
 	/**
 	 * @param replaceSaveWithLatestBackupZipUI
 	 */
-	public BackgroundUnzip(ReplaceSaveWithLatestBackupZipUI replaceSaveWithLatestBackupZipUI, ReplaceSaveWithLatestBackupZip unzipper) {
-		this.replaceSaveWithLatestBackupZipUI = replaceSaveWithLatestBackupZipUI;
+	public BackgroundUnzip(int index, ReplaceSaveWithLatestBackupZip unzipper) {
+		this.index = index;
 		this.unzipper = unzipper;
 	}
 
 	@Override
 	protected Void doInBackground() throws Exception {
-		this.unzipper.doReplace(this.replaceSaveWithLatestBackupZipUI.toUnzipGap.get());
+		this.unzipper.doReplace(index);
 		return null;
-	}
-
-	@Override
-	protected void done() {
-		super.done();
-		this.replaceSaveWithLatestBackupZipUI.background.set(null);
 	}
 
 }
