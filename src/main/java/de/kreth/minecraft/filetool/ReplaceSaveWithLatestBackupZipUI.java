@@ -97,7 +97,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 			addButton.addActionListener(e -> createProfile());
 			menuBar.add(addButton);
 		} else {
-			JMenu menu = new JMenu(Messages.getString("ReplaceSaveWithLatestBackupZipUI.menu.file.title")); //$NON-NLS-1$
+			JMenu menu = new JMenu(unzipper.getCurrentProfile().name());
 			menuBar.add(menu);
 			for (MinecraftDataProfile profile : profiles) {
 				JMenuItem item = new JMenuItem(profile.name());
@@ -107,6 +107,7 @@ public class ReplaceSaveWithLatestBackupZipUI {
 				}
 				menu.add(item);
 			}
+			
 			menu.addSeparator();
 
 			JMenuItem addButton = new JMenuItem(Messages.getString("ReplaceSaveWithLatestBackupZipUI.cmd.create.profile.title")); //$NON-NLS-1$
