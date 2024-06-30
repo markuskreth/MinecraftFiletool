@@ -43,6 +43,7 @@ import de.kreth.minecraft.filetool.BackgroundUnzip;
 import de.kreth.minecraft.filetool.Messages;
 import de.kreth.minecraft.filetool.MinecraftDataProfile;
 import de.kreth.minecraft.filetool.ReplaceSaveWithLatestBackupZip;
+import de.kreth.minecraft.filetool.ReplaceSaveWithLatestBackupZip.ProgressListener;
 
 public class ReplaceSaveWithLatestBackupZipUI {
 
@@ -74,7 +75,8 @@ public class ReplaceSaveWithLatestBackupZipUI {
 		this.startReplacement = new JButton(Messages.getString("ReplaceSaveWithLatestBackupZipUI.cmd.execute.restore.backup")); //$NON-NLS-1$
 
 		this.unzipper = unzipper;
-
+		this.unzipper.addProgressListener(new ReplaceBackgroundProgressListener());
+		
 		initUi();
 		initKeyBinding();
 		updateProfileMenu();
@@ -249,6 +251,10 @@ public class ReplaceSaveWithLatestBackupZipUI {
 		dialog.pack();
 	}
 
+	public void start() {
+		dialog.setVisible(true);
+	}
+
 	class BackgroundRefreshName extends SwingWorker<Void, Void> {
 
 		@Override
@@ -268,7 +274,42 @@ public class ReplaceSaveWithLatestBackupZipUI {
 
 	}
 
-	public void start() {
-		dialog.setVisible(true);
+	class ReplaceBackgroundProgressListener  implements ProgressListener {
+
+		@Override
+		public void started(String name, int max) {
+			if (toUnzipGap.get() == 0) {
+				nameUi.setText(name);
+			} else {
+				nameUi.setText(name + " (-" + toUnzipGap.get() + ")");
+			}
+			progress.setMinimum(0);
+			progress.setMaximum(max);
+			progress.setValue(0);
+		}
+
+		@Override
+		public void progressFor(String name, int progress) {
+			ReplaceSaveWithLatestBackupZipUI.this.progress.setValue(progress);
+			int maximum = ReplaceSaveWithLatestBackupZipUI.this.progress.getMaximum();
+			progressText.setText(progress + "/" + maximum + ": " + name);
+		}
+
+		@Override
+		public void finished(String name) {
+			progress.setValue(progress.getMaximum());
+			startReplacement.setEnabled(true);
+			progressText.setText("Abgeschlossen.");
+		}
+
+		@Override
+		public void finished(String name, Exception e) {
+			progress.setValue(0);
+
+			nameUi.setText("Fehler bei " + name + ": " + e.toString());
+			startReplacement.setEnabled(true);
+		}
+
 	}
+	
 }
