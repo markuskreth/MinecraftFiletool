@@ -47,9 +47,10 @@ import de.kreth.minecraft.filetool.ReplaceSaveWithLatestBackupZip.ProgressListen
 
 public class ReplaceSaveWithLatestBackupZipUI {
 
-	private final JFrame dialog;
 	private final ReplaceSaveWithLatestBackupZip unzipper;
-	
+	private final AtomicInteger toUnzipGap = new AtomicInteger();
+
+	private final JFrame dialog;	
 	private final JLabel nameUi;
 	private final JLabel progressText;
 	
@@ -60,7 +61,6 @@ public class ReplaceSaveWithLatestBackupZipUI {
 	
 	private final AtomicReference<BackgroundUnzip> background = new AtomicReference<>();
 	private final Timer timer = new Timer("NameUpdater"); //$NON-NLS-1$
-	private final AtomicInteger toUnzipGap = new AtomicInteger();
 
 	public ReplaceSaveWithLatestBackupZipUI(ReplaceSaveWithLatestBackupZip unzipper) {
 		this.dialog = new JFrame();
