@@ -11,7 +11,7 @@
 	<name>${project.groupId}:${project.artifactId}</name>
 	<description>Tool with Swing UI to quickly load a minecraft backup</description>
 	<url>https://gitea.markuskreth.de/markus/MinecraftFiletool.git</url>
-	
+
 	<developers>
 		<developer>
 			<name>Markus Kreth</name>
@@ -21,11 +21,12 @@
 
 	<licenses>
 		<license>
-			<name>MIT License</name>
-			<url>http://www.opensource.org/licenses/mit-license.php</url>
+			<name>Apache License, Version 2.0</name>
+			<url>http://www.apache.org/licenses/LICENSE-2.0.txt</url>
+			<distribution>repo</distribution>
 		</license>
 	</licenses>
-	
+
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -183,6 +184,7 @@
 	</build>
 
 	<scm>
-		<developerConnection>scm:git:https://gitea.markuskreth.de/markus/MinecraftFiletool.git</developerConnection>
+		<developerConnection>
+			scm:git:https://gitea.markuskreth.de/markus/MinecraftFiletool.git</developerConnection>
 	</scm>
 </project>
