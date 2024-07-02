@@ -3,7 +3,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>de.kreth.minecraft.filetool</groupId>
 	<artifactId>MinecraftFiletool</artifactId>
-	<version>1.0</version>
+	<version>1.1-SNAPSHOT</version>
 
 	<name>${project.groupId}:${project.artifactId}</name>
 	<description>Tool with Swing UI to quickly load a minecraft backup</description>
@@ -184,6 +184,6 @@
 	<scm>
 		<developerConnection>
 			scm:git:https://gitea.markuskreth.de/markus/MinecraftFiletool.git</developerConnection>
-	  <tag>MinecraftFiletool-1.0</tag>
+	  <tag>HEAD</tag>
   </scm>
 </project>
