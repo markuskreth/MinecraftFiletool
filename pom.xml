@@ -8,6 +8,24 @@
 	<artifactId>MinecraftFiletool</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 
+	<name>${project.groupId}:${project.artifactId}</name>
+	<description>Tool with Swing UI to quickly load a minecraft backup</description>
+	<url>https://gitea.markuskreth.de/markus/MinecraftFiletool.git</url>
+	
+	<developers>
+		<developer>
+			<name>Markus Kreth</name>
+			<url>markuskreth.de</url>
+		</developer>
+	</developers>
+
+	<licenses>
+		<license>
+			<name>MIT License</name>
+			<url>http://www.opensource.org/licenses/mit-license.php</url>
+		</license>
+	</licenses>
+	
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
@@ -57,7 +75,7 @@
 			<version>1.18.32</version>
 			<optional>true</optional>
 		</dependency>
-		
+
 		<!-- LOGGING -->
 		<dependency>
 			<groupId>org.slf4j</groupId>
