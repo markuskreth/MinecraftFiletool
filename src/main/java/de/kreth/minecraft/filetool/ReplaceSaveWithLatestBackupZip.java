@@ -2,20 +2,15 @@ package de.kreth.minecraft.filetool;
 
 import java.io.BufferedWriter;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
-import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
-import java.util.zip.ZipInputStream;
 
 import org.apache.commons.io.FileUtils;
 
@@ -23,12 +18,14 @@ public class ReplaceSaveWithLatestBackupZip {
 	
 	private static final Path SETTINGS_PATH = Path.of(System.getProperty("user.home"), "minecraft.filetool.settings.txt").toAbsolutePath();
 	
+	private final FileUnzipper fileUnzipper;
 	private final List<MinecraftDataProfile> profiles;
 	private final List<ProgressListener> listener;
 	private MinecraftDataProfile minecraftProfile;
 
 	public ReplaceSaveWithLatestBackupZip() {
 		this.profiles = new ArrayList<>();
+		this.fileUnzipper = new FileUnzipper(this::fireProgress);
 		fillProfiles();
 		this.listener = Collections.synchronizedList(new ArrayList<>());
 	}
@@ -49,24 +46,30 @@ public class ReplaceSaveWithLatestBackupZip {
 		return new File(new File(minecraftProfile.path().toFile(), "saves"), dirName);
 	}
 
+	private void deleteOriginal(File f) {
+		if (f.exists()) {
+			fireStart("Lösche " + f.getAbsolutePath(), 0);
+			try {
+				FileUtils.deleteDirectory(f);
+			} catch (IOException e) {
+				throw new IllegalStateException("Error deleting " + f.getAbsolutePath(), e);
+			} finally {
+
+			}
+			fireStart("Gelöscht: " + f.getAbsolutePath(), 0);
+		}
+	}
+
 	int max = 0;
 
 	private void unzip(File fileZip, File destDir) {
 		try {
-			byte[] buffer = new byte[1024];
 			try (ZipFile zip = new ZipFile(fileZip)) {
 				max = zip.size();
 			}
 
 			fireStart(fileZip.getName(), max);
-			ZipInputStream zis = new ZipInputStream(new FileInputStream(fileZip));
-			ZipEntry zipEntry = zis.getNextEntry();
-			while (zipEntry != null) {
-				zipEntry = unzipFileOrDir(destDir, buffer, zis, zipEntry);
-			}
-
-			zis.closeEntry();
-			zis.close();
+			fileUnzipper.doUnzip(fileZip, destDir);
 
 			fireFinished(fileZip.getName());
 
@@ -92,69 +95,6 @@ public class ReplaceSaveWithLatestBackupZip {
 
 	private void fireProgress(String name, int currentProgress) {
 		listener.forEach(l -> l.progressFor(name, currentProgress));
-	}
-
-	private ZipEntry unzipFileOrDir(File destDir, byte[] buffer, ZipInputStream zis, ZipEntry zipEntry)
-			throws IOException {
-		int current = 0;
-		Date now = new Date();
-		while (zipEntry != null) {
-			File newFile = newFile(destDir, zipEntry);
-			if (zipEntry.isDirectory()) {
-				if (!newFile.isDirectory() && !newFile.mkdirs()) {
-					throw new IOException("Failed to create directory " + newFile);
-				}
-				current++;
-				fireProgress("Dir: " + newFile.getName(), current);
-			} else {
-				// fix for Windows-created archives
-				File parent = newFile.getParentFile();
-				if (!parent.isDirectory() && !parent.mkdirs()) {
-					throw new IOException("Failed to create directory " + parent);
-				}
-
-				// write file content
-				FileOutputStream fos = new FileOutputStream(newFile);
-				int len;
-				while ((len = zis.read(buffer)) > 0) {
-					fos.write(buffer, 0, len);
-				}
-				fos.close();
-
-				current++;
-				fireProgress("File: " + newFile.getName(), current);
-			}
-			newFile.setLastModified(now.getTime());
-			zipEntry = zis.getNextEntry();
-		}
-		return zipEntry;
-	}
-
-	public static File newFile(File destinationDir, ZipEntry zipEntry) throws IOException {
-		File destFile = new File(destinationDir, zipEntry.getName());
-
-		String destDirPath = destinationDir.getCanonicalPath();
-		String destFilePath = destFile.getCanonicalPath();
-
-		if (!destFilePath.startsWith(destDirPath + File.separator)) {
-			throw new IOException("Entry is outside of the target dir: " + zipEntry.getName());
-		}
-
-		return destFile;
-	}
-
-	private void deleteOriginal(File f) {
-		if (f.exists()) {
-			fireStart("Lösche " + f.getAbsolutePath(), 0);
-			try {
-				FileUtils.deleteDirectory(f);
-			} catch (IOException e) {
-				throw new IllegalStateException("Error deleting " + f.getAbsolutePath(), e);
-			} finally {
-
-			}
-			fireStart("Gelöscht: " + f.getAbsolutePath(), 0);
-		}
 	}
 
 	public Optional<File> findLatestBackup() {
