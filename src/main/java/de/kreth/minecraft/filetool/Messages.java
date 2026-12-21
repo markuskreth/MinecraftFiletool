@@ -1,21 +1,27 @@
 package de.kreth.minecraft.filetool;
 
-import java.util.MissingResourceException;
-import java.util.ResourceBundle;
+import java.io.InputStream;
+import java.net.URL;
+import java.util.Properties;
 
 public class Messages {
-	private static final String BUNDLE_NAME = "messages"; //$NON-NLS-1$
+	private static final String BUNDLE_NAME = "/messages.properties";
 
-	private static final ResourceBundle RESOURCE_BUNDLE = ResourceBundle.getBundle(BUNDLE_NAME);
+	private static final Properties RESOURCE_BUNDLE;
+	static {
+		RESOURCE_BUNDLE = new Properties();
+		URL resource = Messages.class.getResource(BUNDLE_NAME);
+		try (InputStream stream = resource.openStream()) {
+			RESOURCE_BUNDLE.load(stream);
+		} catch (Exception e) {
+			throw new IllegalStateException("Could not load resource bundle " + BUNDLE_NAME, e);
+		}
+	}
 
 	private Messages() {
 	}
 
 	public static String getString(String key) {
-		try {
-			return RESOURCE_BUNDLE.getString(key);
-		} catch (MissingResourceException e) {
-			return '!' + key + '!';
-		}
+		return RESOURCE_BUNDLE.getProperty(key);
 	}
 }
